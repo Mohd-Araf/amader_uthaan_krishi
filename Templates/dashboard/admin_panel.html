@@ -1,0 +1,367 @@
+{% extends 'base.html' %}
+{% block content %}
+
+<div class="container mt-4">
+
+    <h3 class="text-center mb-4">Admin Dashboard</h3>
+
+    <!-- ================= NAV TABS ================= -->
+    <ul class="nav nav-tabs" id="adminTab" role="tablist">
+
+        <li class="nav-item">
+            <a class="nav-link {% if active_tab == 'users' %}active{% endif %}"
+               data-toggle="tab" href="#users">Users</a>
+        </li>
+
+        <li class="nav-item">
+            <a class="nav-link {% if active_tab == 'products' %}active{% endif %}"
+               data-toggle="tab" href="#products">Products</a>
+        </li>
+
+        <li class="nav-item">
+            <a class="nav-link {% if active_tab == 'orders' %}active{% endif %}"
+               data-toggle="tab" href="#orders">Orders</a>
+        </li>
+
+    </ul>
+
+    <div class="tab-content mt-3">
+
+        <!-- ================= USERS TAB ================= -->
+        <div class="tab-pane fade {% if active_tab == 'users' %}show active{% endif %}" id="users">
+
+            <!-- SEARCH -->
+            <form method="GET" class="mb-3">
+                <input type="hidden" name="tab" value="users">
+
+                <input type="text"
+                       name="uq"
+                       value="{{ user_query }}"
+                       class="form-control"
+                       placeholder="Search by username, email, phone">
+
+                <button type="submit" class="btn btn-primary mt-2">Search</button>
+            </form>
+
+            <!-- TABLE -->
+            <div class="card shadow-sm p-3">
+                <h5>User List</h5>
+
+                <table class="table table-bordered text-center mt-3">
+                    <thead class="thead-dark">
+                        <tr>
+                            <th>#ID</th>
+                            <th>Email</th>
+                            <th>Username</th>
+                            <th>Phone</th>
+                            <th>Location</th>
+                            <th>Country</th>
+                            <th>Action</th>
+                        </tr>
+                    </thead>
+
+                    <tbody>
+                        {% for user in users %}
+                        <tr>
+                            <td>{{ forloop.counter }}</td>
+                            <td>{{ user.email }}</td>
+                            <td>
+                                <a href="{% url 'user_detail' user.id %}">
+                                    {{ user.username }}
+                                </a>
+                            </td>
+                            <td>{{ user.phone_number }}</td>
+                            <td>{{ user.location }}</td>
+                            <td>{{ user.get_country_display }}</td>
+                            <td>
+                                <a href="{% url 'delete_user' user.id %}" class="btn btn-danger btn-sm">
+                                    Delete
+                                </a>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+
+            </div>
+        </div>
+
+        <!-- ================= PRODUCTS TAB ================= -->
+        <div class="tab-pane fade {% if active_tab == 'products' %}show active{% endif %}" id="products">
+
+            <!-- SEARCH -->
+            <form method="GET" class="mb-3">
+                <input type="hidden" name="tab" value="products">
+
+                <input type="text"
+                       name="pq"
+                       value="{{ product_query }}"
+                       class="form-control"
+                       placeholder="Search product">
+
+                <button type="submit" class="btn btn-primary mt-2">Search</button>
+            </form>
+
+            <div class="card shadow-sm p-3">
+
+                <h5>Product List</h5>
+
+                <a href="{% url 'add_product' %}" class="btn btn-success mb-3">
+                    + Add Product
+                </a>
+
+                <table class="table table-bordered text-center">
+                    <thead class="thead-dark">
+                        <tr>
+                            <th>#ID</th>
+                            <th>Name</th>
+                            <th>Price</th>
+                            <th>Unit</th>
+                            <th>Action</th>
+                        </tr>
+                    </thead>
+
+                    <tbody>
+                        {% for product in products %}
+                        <tr>
+                            <td>{{ forloop.counter }}</td>
+                            <td>
+                                <a href="{% url 'product_detail' product.id %}">
+                                    {{ product.name }}
+                                </a>
+                            </td>
+                            <td>{{ product.price }} ৳</td>
+                            <td>{{ product.get_unit_display }}</td>
+                            <td>
+                                <a href="{% url 'delete_product' product.id %}" class="btn btn-danger btn-sm">
+                                    Delete
+                                </a>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+
+            </div>
+        </div>
+
+        <!-- ================= ORDERS TAB ================= -->
+        <div class="tab-pane fade {% if active_tab == 'orders' %}show active{% endif %}" id="orders">
+
+            <!-- SEARCH -->
+            <form method="GET" class="mb-3">
+                <input type="hidden" name="tab" value="orders">
+
+                <input type="text"
+                       name="oq"
+                       value="{{ order_query }}"
+                       class="form-control"
+                       placeholder="Search by Order ID">
+
+                <button type="submit" class="btn btn-primary mt-2">Search</button>
+            </form>
+
+            <!-- ORDERS LIST -->
+            {% for order in orders %}
+            <div class="card shadow-sm p-3 mb-3">
+
+                <!-- ORDER HEADER -->
+                <h5>
+                    Order #{{ order.order_code }}
+                    <span class="badge badge-info">
+                        {{ order.get_status_display }}
+                    </span>
+                </h5>
+
+                <p>
+                    <strong>User:</strong> {{ order.user.username }} <br>
+                    <strong>Total:</strong> {{ order.total_price }} ৳ <br>
+                    <strong>Updated Total:</strong> {{ order.updated_total_price }} ৳<br>
+                    <strong>Final Payment:</strong> {{ order.final_payment }} ৳
+                </p>
+
+                <!-- ORDER FORM START -->
+                <form method="POST">
+                    {% csrf_token %}
+                    <input type="hidden" name="order_id" value="{{ order.id }}">
+
+                    <!-- ITEMS TABLE -->
+                    <table class="table table-bordered text-center">
+                        <thead class="thead-dark">
+                            <tr>
+                                <th>#</th>
+                                <th>Item</th>
+                                <th>Qty</th>
+                                <th>Updated Qty</th>
+                                <th>Price</th>
+                                <th>Total</th>
+                                <th>Updated Total</th>
+                                <th>Remark</th>
+                                <th>Status</th>
+                            </tr>
+                        </thead>
+
+                        <tbody>
+                            {% for item in order.items.all %}
+                            <tr>
+                                <td>{{ forloop.counter }}</td>
+                                <td>{{ item.product.name }}</td>
+                                <td>{{ item.quantity }}</td>
+
+                                <td>
+                                    <input type="number"
+                                           step="0.01"
+                                           name="qty_{{ item.id }}"
+                                           value="{{ item.updated_quantity|default_if_none:item.quantity }}"
+                                           class="form-control form-control-sm">
+                                </td>
+
+                                <td>{{ item.price_at_order_time }} ৳</td>
+                                <td>{{ item.total_price }} ৳</td>
+                                <td>{{ item.updated_total }} ৳</td>
+
+                                <td>
+                                    <input type="text"
+                                           name="remark_{{ item.id }}"
+                                           value="{{ item.remarks|default:'' }}"
+                                           class="form-control form-control-sm">
+                                </td>
+
+                                <td>
+                                    <select name="status_{{ item.id }}"
+                                            class="form-control form-control-sm"
+                                            onchange="this.form.submit()">
+
+                                        <option value="pending" {% if item.status == "pending" %}selected{% endif %}>Pending</option>
+                                        <option value="accepted" {% if item.status == "accepted" %}selected{% endif %}>Accept</option>
+                                        <option value="rejected" {% if item.status == "rejected" %}selected{% endif %}>Reject</option>
+                                        <option value="complimentary" {% if item.status == "complimentary" %}selected{% endif %}>Complimentary</option>
+
+                                    </select>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+
+                    <!-- ASSIGN USER -->
+                    <label class="font-weight-bold">Assign To</label>
+                    <select name="assigned_user" class="form-control mb-2">
+                        <option value="">Select User</option>
+                        {% for u in users %}
+                        <option value="{{ u.id }}"
+                            {% if order.assigned_to and order.assigned_to.id == u.id %}selected{% endif %}>
+                            {{ u.username }} | {{ u.email }}
+                        </option>
+                        {% endfor %}
+                    </select>
+
+                    <!-- STATUS -->
+                    <label class="font-weight-bold">Status</label>
+                    <select name="status" class="form-control mb-3">
+                        {% for value, label in order.STATUS_CHOICES %}
+                        <option value="{{ value }}"
+                            {% if order.status == value %}selected{% endif %}>
+                            {{ label }}
+                        </option>
+                        {% endfor %}
+                    </select>
+
+                    <hr>
+
+                    <!-- ADD PRODUCT -->
+                    <h6>Add Product</h6>
+
+                    <div class="form-row">
+
+                        <div class="col-md-5">
+                            <select name="new_product_id" class="form-control form-control-sm">
+                                <option value="">Select Product</option>
+                                {% for p in products %}
+                                    <option value="{{ p.id }}">
+                                        {{ p.name }} ({{ p.price }} ৳)
+                                    </option>
+                                {% endfor %}
+                            </select>
+                        </div>
+
+                        <div class="col-md-3">
+                            <input type="number"
+                                   step="0.01"
+                                   name="new_qty"
+                                   class="form-control form-control-sm"
+                                   placeholder="Quantity">
+                        </div>
+
+                        <div class="col-md-2">
+                            <button type="submit" class="btn btn-success btn-sm">
+                                Add
+                            </button>
+                        </div>
+
+                        <input type="hidden" name="order_id" value="{{ order.id }}">
+
+                    </div>
+
+                    <hr>
+
+                    <!-- DISCOUNT -->
+                    <div class="form-row">
+
+                                <div class="col-md-6 mb-3">
+                                    <label>Discount</label>
+                                    <div class="input-group input-group-sm">
+                                        <div class="input-group-prepend">
+                                            <span class="input-group-text">৳</span>
+                                        </div>
+                                        <input type="number"
+                                               step="0.01"
+                                               name="discount"
+                                               value="{{ order.discount|default:0 }}"
+                                               class="form-control">
+                                    </div>
+                                </div>
+                    <!-- CHARGES -->
+                    <div class="card shadow-sm mt-3 border-0">
+                        <div class="card-body">
+
+                            <h5 class="mb-3 font-weight-bold text-primary">
+                                Delivery & Packaging Charges
+                            </h5>
+
+                                <div class="col-md-6 mb-3">
+                                    <label>Packaging Charge</label>
+                                    <div class="input-group input-group-sm">
+                                        <div class="input-group-prepend">
+                                            <span class="input-group-text">৳</span>
+                                        </div>
+                                        <input type="number"
+                                               step="0.01"
+                                               name="packaging_charge"
+                                               value="{{ order.packaging_charge|default:0 }}"
+                                               class="form-control">
+                                    </div>
+                                </div>
+
+                            </div>
+
+                        </div>
+                    </div>
+
+                    <button type="submit" class="btn btn-primary btn-sm mt-2">
+                        Save Updates
+                    </button>
+
+                </form>
+                <!-- ORDER FORM END -->
+
+            </div>
+            {% endfor %}
+
+        </div>
+
+    </div>
+
+</div>
+
+{% endblock %}
